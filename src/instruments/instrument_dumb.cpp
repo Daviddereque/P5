@@ -37,10 +37,8 @@ InstrumentDumb::InstrumentDumb(const std::string &param)
 void InstrumentDumb::command(long cmd, long note, long vel) {
   if (cmd == 9) {		//'Key' pressed: attack begins
     bActive = true;
-    float f0 = 440 * pow(2,(note - 69.)/12.);
-    this->step = this->tbl.size()*f0/SamplingRate;
-    this->phase = 0;
     adsr.start();
+    index = 0;
 	A = vel / 127.;
   }
   else if (cmd == 8) {	//'Key' released: sustain ends, release begins
@@ -62,11 +60,9 @@ const vector<float> & InstrumentDumb::synthesize() {
     return x;
 
   for (unsigned int i=0; i<x.size(); ++i) {
-    x[i] = A * tbl[(int) this->phase];
-    this->phase += this->step;
-    while(this->phase > tbl.size()){
-      this->phase -= tbl.size();
-    }
+    x[i] = A * tbl[index++];
+    if (index == tbl.size())
+      index = 0;
   }
   adsr(x); //apply envelope to x and update internal status of ADSR
 
